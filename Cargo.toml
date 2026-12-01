@@ -1,6 +1,6 @@
 [package]
 name = "webtype"
-version = "0.21.0"
+version = "0.21.1"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
@@ -11,6 +11,7 @@ repository = "https://github.com/bodoni/webtype"
 readme = "README.md"
 categories = ["parsing"]
 keywords = ["font", "typeface", "typography", "woff", "woff2"]
+exclude = ["tests/fixtures/*"]
 
 [dependencies]
 brotli-decompressor = "5"

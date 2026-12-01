@@ -29,7 +29,7 @@ mod file;
 mod number;
 
 pub use opentype::Font;
-pub use typeface::{tape, value, walue, Error, Result};
+pub use typeface::{Error, Result, tape, value, walue};
 
 pub use file::File;
 pub use number::v32;

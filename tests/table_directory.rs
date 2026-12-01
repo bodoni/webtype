@@ -4,8 +4,8 @@ mod support;
 mod noto_naskh_arabic {
     use std::io::Cursor;
 
-    use webtype::opentype::truetype::tables::FontHeader;
     use webtype::opentype::Font;
+    use webtype::opentype::truetype::tables::FontHeader;
     use webtype::value::Read as ValueRead;
     use webtype::version2::{FileHeader, TableDirectory};
     use webtype::walue::Read as WalueRead;
@@ -28,10 +28,12 @@ mod noto_naskh_arabic {
                 "head", "hhea", "hmtx", "maxp", "name", "post", "prep",
             ]
         );
-        assert!(table
-            .records
-            .iter()
-            .all(|record| record.transformation() == 0));
+        assert!(
+            table
+                .records
+                .iter()
+                .all(|record| record.transformation() == 0)
+        );
     }
 
     #[test]

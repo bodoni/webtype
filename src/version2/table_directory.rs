@@ -2,12 +2,12 @@
 //!
 //! [1]: https://www.w3.org/TR/WOFF2/#table_dir_format
 
-use opentype::truetype::tables::Offsets;
 use opentype::truetype::Tag;
+use opentype::truetype::tables::Offsets;
 
+use crate::Result;
 use crate::number::v32;
 use crate::version2::file_header::FileHeader;
-use crate::Result;
 
 const TAG_MASK: u8 = 0b0011_1111;
 

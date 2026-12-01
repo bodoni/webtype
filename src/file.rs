@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
-use opentype::truetype::Tag;
 use opentype::Font;
+use opentype::truetype::Tag;
 
 use crate::Result;
 

@@ -5,7 +5,7 @@ use opentype::truetype::Tag;
 
 use crate::Result;
 
-/// A file.
+/// A file in Web Open Font Format.
 pub struct File {
     /// The fonts.
     pub fonts: Vec<Font>,
@@ -39,12 +39,12 @@ dereference! { File::fonts => [Font] }
 
 fn read_version2<T: crate::tape::Read>(mut tape: T) -> Result<(Font, Vec<u8>)> {
     use crate::value::Read as ValueRead;
-    use crate::version2::{FileHeader, TableDirectory};
+    use crate::version2::{Directory, Header};
     use crate::walue::Read as WalueRead;
 
-    let file_header = FileHeader::read(&mut tape)?;
-    let table_directory = TableDirectory::read(&mut tape, &file_header)?;
-    let offsets = table_directory.as_offsets(&file_header);
-    let data = table_directory.decompress(&mut tape, &file_header)?;
+    let header = Header::read(&mut tape)?;
+    let directory = Directory::read(&mut tape, &header)?;
+    let offsets = directory.as_offsets(&header);
+    let data = directory.decompress(&mut tape, &header)?;
     Ok((Font { offsets }, data))
 }

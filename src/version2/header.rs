@@ -5,9 +5,9 @@
 use opentype::truetype::Tag;
 
 table! {
-    #[doc = "A file header."]
+    /// A file header of version 2.0.
     #[derive(Copy)]
-    pub FileHeader {
+    pub Table {
         signature                  (Tag) = { Tag(*b"wOF2") }, // signature
         flavor                     (u32), // flavor
         size                       (u32), // length

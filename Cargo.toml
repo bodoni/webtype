@@ -1,6 +1,6 @@
 [package]
 name = "webtype"
-version = "0.21.1"
+version = "0.22.0"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
@@ -15,5 +15,5 @@ exclude = ["tests/fixtures/*"]
 
 [dependencies]
 brotli-decompressor = "5"
-opentype = { version = "0.42", features = ["ignore-invalid-checksums"] }
-typeface = "0.6"
+opentype = { version = "0.43", features = ["ignore-invalid-checksums"] }
+typeface = "0.7"

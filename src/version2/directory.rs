@@ -1,4 +1,4 @@
-//! The table directory.
+//! The [table directory][1].
 //!
 //! [1]: https://www.w3.org/TR/WOFF2/#table_dir_format
 
@@ -7,17 +7,18 @@ use opentype::truetype::tables::Offsets;
 
 use crate::Result;
 use crate::number::v32;
-use crate::version2::file_header::FileHeader;
+use crate::version2::Header;
 
 const TAG_MASK: u8 = 0b0011_1111;
 
 /// A table directory.
-pub struct TableDirectory {
+#[derive(Clone, Debug)]
+pub struct Table {
     pub records: Vec<Record>,
 }
 
 table! {
-    #[doc = "A table-directory record."]
+    /// A table-directory record.
     #[derive(Copy)]
     pub Record {
         flags (u8), // flags
@@ -42,15 +43,15 @@ table! {
     }
 }
 
-impl TableDirectory {
+impl Table {
     /// Convert to an offset table.
-    pub fn as_offsets(&self, file_header: &FileHeader) -> Offsets {
+    pub fn as_offsets(&self, header: &Header) -> Offsets {
         use opentype::truetype::tables::offsets::{Header, Record};
 
         Offsets {
             header: Header {
-                version: file_header.flavor,
-                table_count: file_header.table_count,
+                version: header.flavor,
+                table_count: header.table_count,
                 ..Default::default()
             },
             records: self
@@ -70,7 +71,7 @@ impl TableDirectory {
     }
 
     /// Decompress all tables.
-    pub fn decompress<T: crate::tape::Read>(&self, mut tape: T, _: &FileHeader) -> Result<Vec<u8>> {
+    pub fn decompress<T: crate::tape::Read>(&self, mut tape: T, _: &Header) -> Result<Vec<u8>> {
         let size = self.iter().map(|record| record.uncompressed_size()).sum();
         let mut data = Vec::with_capacity(size);
         brotli_decompressor::BrotliDecompress(&mut tape, &mut data)?;
@@ -78,14 +79,14 @@ impl TableDirectory {
     }
 }
 
-dereference! { TableDirectory::records => [Record] }
+dereference! { Table::records => [Record] }
 
-impl<'l> crate::walue::Read<'l> for TableDirectory {
-    type Parameter = &'l FileHeader;
+impl<'l> crate::walue::Read<'l> for Table {
+    type Parameter = &'l Header;
 
-    fn read<T: crate::tape::Read>(tape: &mut T, file_header: &'l FileHeader) -> Result<Self> {
-        let records = tape.take_given(file_header.table_count as usize)?;
-        Ok(TableDirectory { records })
+    fn read<T: crate::tape::Read>(tape: &mut T, header: &'l Header) -> Result<Self> {
+        let records = tape.take_given(header.table_count as usize)?;
+        Ok(Table { records })
     }
 }
 

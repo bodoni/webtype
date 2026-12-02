@@ -2,9 +2,8 @@
 //!
 //! [1]: https://www.w3.org/TR/WOFF2/
 
-pub mod table_directory;
+pub mod directory;
+pub mod header;
 
-mod file_header;
-
-pub use file_header::FileHeader;
-pub use table_directory::TableDirectory;
+pub use directory::Table as Directory;
+pub use header::Table as Header;

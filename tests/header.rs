@@ -3,11 +3,11 @@ mod support;
 
 mod noto_naskh_arabic {
     use webtype::value::Read;
-    use webtype::version2::FileHeader;
+    use webtype::version2::Header;
 
     #[test]
     fn read() {
-        let table = ok!(FileHeader::read(&mut setup!(NotoNaskhArabic)));
+        let table = ok!(Header::read(&mut setup!(NotoNaskhArabic)));
         assert_eq!(table.flavor, 0x00010000);
         assert_eq!(table.major_version, 1);
         assert_eq!(table.minor_version, 0);

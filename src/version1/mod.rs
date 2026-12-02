@@ -2,6 +2,6 @@
 //!
 //! [1]: https://www.w3.org/TR/WOFF/
 
-mod file_header;
+pub mod header;
 
-pub use file_header::FileHeader;
+pub use header::Table as Header;

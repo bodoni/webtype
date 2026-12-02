@@ -14,6 +14,6 @@ keywords = ["font", "typeface", "typography", "woff", "woff2"]
 exclude = ["tests/fixtures/*"]
 
 [dependencies]
-brotli-decompressor = "5"
+brotli-decompressor = "6"
 opentype = { version = "0.43", features = ["ignore-invalid-checksums"] }
 typeface = "0.7"

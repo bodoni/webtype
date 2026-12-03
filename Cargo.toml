@@ -6,7 +6,6 @@ license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
 description = "The package provides a parser for fonts in Web Open Font Format."
 documentation = "https://docs.rs/webtype"
-homepage = "https://github.com/bodoni/webtype"
 repository = "https://github.com/bodoni/webtype"
 readme = "README.md"
 categories = ["parsing"]

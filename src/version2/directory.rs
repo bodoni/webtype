@@ -18,12 +18,13 @@ pub struct Table {
 }
 
 table! {
+    @read
     /// A table-directory record.
     #[derive(Copy)]
-    pub Record {
-        flags (u8), // flags
+    pub struct Record {
+        flags: u8, // flags
 
-        tag (Option<Tag>) |this, tape| { // tag
+        tag: Option<Tag> |this, tape| { // tag
             if this.is_arbitrary() {
                 Ok(Some(tape.take()?))
             } else {
@@ -31,9 +32,9 @@ table! {
             }
         },
 
-        uncompressed_untransformed_size (v32), // origLength
+        uncompressed_untransformed_size: v32, // origLength
 
-        uncompressed_transformed_size (Option<v32>) |this, tape| { // transformLength
+        uncompressed_transformed_size: Option<v32> |this, tape| { // transformLength
             if this.is_transformed() {
                 Ok(Some(tape.take()?))
             } else {
@@ -46,14 +47,11 @@ table! {
 impl Table {
     /// Convert to an offset table.
     pub fn as_offsets(&self, header: &Header) -> Offsets {
-        use opentype::truetype::tables::offsets::{Header, Record};
+        use opentype::truetype::tables::offsets::Record;
 
         Offsets {
-            header: Header {
-                version: header.flavor,
-                table_count: header.table_count,
-                ..Default::default()
-            },
+            version: header.flavor,
+            record_count: header.table_count,
             records: self
                 .iter()
                 .scan(0, |offset, record| {
@@ -67,6 +65,7 @@ impl Table {
                     Some(record)
                 })
                 .collect(),
+            ..Default::default()
         }
     }
 
@@ -81,10 +80,8 @@ impl Table {
 
 dereference! { Table::records => [Record] }
 
-impl<'l> crate::walue::Read<'l> for Table {
-    type Parameter = &'l Header;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, header: &'l Header) -> Result<Self> {
+impl crate::walue::Read<&Header> for Table {
+    fn read<T: crate::tape::Read>(tape: &mut T, header: &Header) -> Result<Self> {
         let records = tape.take_given(header.table_count as usize)?;
         Ok(Table { records })
     }

@@ -12,6 +12,8 @@ impl crate::value::Read for v32 {
     }
 }
 
+graph! { @read v32 }
+
 fn parse<T: crate::tape::Read>(tape: &mut T) -> Result<u32> {
     let mut value: u32 = 0;
     for i in 0..5 {

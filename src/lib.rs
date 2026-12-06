@@ -19,8 +19,8 @@
 
 pub extern crate opentype;
 
-#[macro_use(dereference, error, raise, table)]
-extern crate typeface;
+#[macro_use(dereference, error, graph, raise, table)]
+extern crate bytewise;
 
 pub mod version1;
 pub mod version2;
@@ -28,8 +28,8 @@ pub mod version2;
 mod file;
 mod number;
 
+pub use bytewise::{Error, Result, graph, tape, value, walue};
 pub use opentype::Font;
-pub use typeface::{Error, Result, tape, value, walue};
 
 pub use file::File;
 pub use number::v32;

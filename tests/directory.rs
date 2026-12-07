@@ -26,13 +26,13 @@ mod noto_naskh_arabic {
             &[
                 "GDEF", "GPOS", "GSUB", "OS/2", "cmap", "cvt ", "fpgm", "gasp", "glyf", "loca",
                 "head", "hhea", "hmtx", "maxp", "name", "post", "prep",
-            ]
+            ],
         );
         assert!(
             table
                 .records
                 .iter()
-                .all(|record| record.transformation() == 0)
+                .all(|record| record.transformation() == 0),
         );
     }
 

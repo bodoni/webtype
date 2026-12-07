@@ -21,10 +21,10 @@ fn parse<T: crate::tape::Read>(tape: &mut T) -> Result<u32> {
         if i == 0 && byte == 0x80 {
             break;
         }
-        if value & 0xFE000000 > 0 {
+        if value & 0xfe000000 > 0 {
             break;
         }
-        value = (value << 7) | (byte & 0x7F);
+        value = (value << 7) | (byte & 0x7f);
         if (byte & 0x80) == 0 {
             return Ok(value);
         }
@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn parse_failure() {
-        let mut tape = Cursor::new(&[0x80, 0x3F]);
+        let mut tape = Cursor::new(&[0x80, 0x3f]);
         assert!(super::parse(&mut tape).is_err());
     }
 
@@ -54,8 +54,8 @@ mod tests {
         );
 
         test!(&[0], 0);
-        test!(&[0x3F], 63);
+        test!(&[0x3f], 63);
         test!(&[0x81, 0], 128);
-        test!(&[0x8F, 0xFF, 0xFF, 0xFF, 0x7F], 4294967295);
+        test!(&[0x8f, 0xff, 0xff, 0xff, 0x7f], 4294967295);
     }
 }

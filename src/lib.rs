@@ -2,7 +2,7 @@
 //!
 //! ## Example
 //!
-//! Reading a font:
+//! The following shows how a compressed font can be read:
 //!
 //! ```
 //! use webtype::opentype::truetype::tables::FontHeader;
@@ -19,7 +19,7 @@
 //! assert_eq!(font_header.units_per_em, 2048);
 //! ```
 //!
-//! Writing a font that is not compressed, with its tables stored as they are:
+//! The following shows how a non-compressed font can be written:
 //!
 //! ```no_run
 //! use std::io::Cursor;

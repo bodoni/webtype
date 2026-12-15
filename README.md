@@ -6,7 +6,7 @@ might be helpful to have a look at a higher-level abstraction called
 
 ## Example
 
-Reading a font:
+The following shows how a compressed font can be read:
 
 ```rust
 use webtype::opentype::truetype::tables::FontHeader;
@@ -22,7 +22,7 @@ let font_header = ok!(ok!(fonts[0].take::<_, FontHeader>(&mut tape)));
 assert_eq!(font_header.units_per_em, 2048);
 ```
 
-Writing a font that is not compressed, with its tables stored as they are:
+The following shows how a non-compressed font can be written:
 
 ```rust
 use std::io::Cursor;

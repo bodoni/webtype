@@ -91,9 +91,10 @@ impl Record {
     /// Check if the table is transformed.
     #[inline]
     pub fn is_transformed(&self) -> bool {
-        let transformation = self.transformation();
-        matches!(self.tag().as_str(), Some("glyf") | Some("loca")) && transformation != 3
-            || transformation != 0
+        match &self.tag().0 {
+            b"glyf" | b"loca" => self.transformation() != 3,
+            _ => self.transformation() != 0,
+        }
     }
 
     /// Return the tag of the table.
@@ -187,5 +188,37 @@ fn map(value: u8) -> &'static [u8; 4] {
         61 => b"Feat",
         62 => b"Sill",
         _ => unreachable!(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use super::Record;
+    use crate::value::Read;
+
+    macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+    #[test]
+    fn is_transformed() {
+        macro_rules! test(
+            ($input:expr, $tag:expr, $transformed:expr, $size:expr, $position:expr) => (
+                let mut tape = Cursor::new($input);
+                let record = ok!(Record::read(&mut tape));
+                assert_eq!(&record.tag().0, $tag);
+                assert_eq!(record.is_transformed(), $transformed);
+                assert_eq!(record.uncompressed_size(), $size);
+                assert_eq!(tape.position(), $position);
+            );
+        );
+
+        test!(&[0b0000_1010, 1, 2], b"glyf", true, 2, 3);
+        test!(&[0b1100_1010, 1, 2], b"glyf", false, 1, 2);
+        test!(&[0b0000_1011, 1, 2], b"loca", true, 2, 3);
+        test!(&[0b1100_1011, 1, 2], b"loca", false, 1, 2);
+        test!(&[0b0000_0011, 1, 2], b"hmtx", false, 1, 2);
+        test!(&[0b0100_0011, 1, 2], b"hmtx", true, 2, 3);
+        test!(&[0b0000_0001, 1, 2], b"head", false, 1, 2);
     }
 }

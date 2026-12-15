@@ -1,6 +1,8 @@
-//! Parser for fonts in Web Open Font Format.
+//! Builder and parser of fonts in Web Open Font Format.
 //!
 //! ## Example
+//!
+//! Reading a font:
 //!
 //! ```
 //! use webtype::opentype::truetype::tables::FontHeader;
@@ -15,6 +17,27 @@
 //!
 //! let font_header = ok!(ok!(fonts[0].take::<_, FontHeader>(&mut tape)));
 //! assert_eq!(font_header.units_per_em, 2048);
+//! ```
+//!
+//! Writing a font that is not compressed, with its tables stored as they are:
+//!
+//! ```no_run
+//! use std::io::Cursor;
+//!
+//! use webtype::opentype::Font;
+//! use webtype::version2::Options;
+//! use webtype::File;
+//!
+//! macro_rules! ok(($result:expr) => ($result.unwrap()));
+//!
+//! let path = "NotoNaskhArabic-Regular.ttf";
+//! let mut tape = Cursor::new(ok!(std::fs::read(path)));
+//! let font = ok!(Font::read(&mut tape));
+//! let file = File { fonts: vec![font], tape, directory: None };
+//!
+//! let path = "NotoNaskhArabic-Regular.woff2";
+//! let mut tape = ok!(std::fs::File::create(path));
+//! ok!(file.write(&mut tape, &Options::default()));
 //! ```
 
 pub extern crate opentype;

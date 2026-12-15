@@ -1,10 +1,12 @@
 # WebType [![Package][package-img]][package-url] [![Documentation][documentation-img]][documentation-url] [![Build][build-img]][build-url]
 
-The package provides a parser for fonts in Web Open Font Format. It might be
-helpful to have a look at a higher-level abstraction called [`font`][font],
-which internally relies on this package.
+The package provides a builder and parser of fonts in Web Open Font Format. It
+might be helpful to have a look at a higher-level abstraction called
+[`font`][font], which internally relies on this package.
 
 ## Example
+
+Reading a font:
 
 ```rust
 use webtype::opentype::truetype::tables::FontHeader;
@@ -14,10 +16,31 @@ macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 let path = "NotoNaskhArabic-Regular.woff2";
 let mut tape = ok!(std::fs::File::open(path));
-let File { mut fonts, mut tape } = ok!(File::read(&mut tape));
+let File { mut fonts, mut tape, .. } = ok!(File::read(&mut tape));
 
 let font_header = ok!(ok!(fonts[0].take::<_, FontHeader>(&mut tape)));
 assert_eq!(font_header.units_per_em, 2048);
+```
+
+Writing a font that is not compressed, with its tables stored as they are:
+
+```rust
+use std::io::Cursor;
+
+use webtype::opentype::Font;
+use webtype::version2::Options;
+use webtype::File;
+
+macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+let path = "NotoNaskhArabic-Regular.ttf";
+let mut tape = Cursor::new(ok!(std::fs::read(path)));
+let font = ok!(Font::read(&mut tape));
+let file = File { fonts: vec![font], tape, directory: None };
+
+let path = "NotoNaskhArabic-Regular.woff2";
+let mut tape = ok!(std::fs::File::create(path));
+ok!(file.write(&mut tape, &Options::default()));
 ```
 
 ## Contribution

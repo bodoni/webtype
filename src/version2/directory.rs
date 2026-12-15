@@ -85,6 +85,31 @@ impl Table {
         }
     }
 
+    /// Compress all tables.
+    ///
+    /// The data should be the tables one after another in the order of the records, as stored,
+    /// that is, transformed if the records say so, and without padding. The quality goes from 0,
+    /// which is the fastest, to 11, which gives the smallest output.
+    pub fn compress(&self, data: &[u8], quality: u32) -> Result<Vec<u8>> {
+        use brotli::enc::BrotliEncoderParams;
+        use brotli::enc::backward_references::BrotliEncoderMode;
+
+        let size: usize = self.iter().map(|record| record.uncompressed_size()).sum();
+        if data.len() != size {
+            raise!("found data whose size is at odds with the table directory");
+        }
+        let parameters = BrotliEncoderParams {
+            mode: BrotliEncoderMode::BROTLI_MODE_FONT,
+            quality: quality as i32,
+            size_hint: size,
+            ..Default::default()
+        };
+        let mut tape = data;
+        let mut data = Vec::new();
+        brotli::BrotliCompress(&mut tape, &mut data, &parameters)?;
+        Ok(data)
+    }
+
     /// Decompress all tables.
     pub fn decompress<T: crate::tape::Read>(&self, mut tape: T, _: &Header) -> Result<Vec<u8>> {
         let size = self.iter().map(|record| record.uncompressed_size()).sum();
@@ -100,6 +125,15 @@ impl crate::walue::Read<&Header> for Table {
     fn read<T: crate::tape::Read>(tape: &mut T, header: &Header) -> Result<Self> {
         let records = tape.take_given(header.table_count as usize)?;
         Ok(Table { records })
+    }
+}
+
+impl crate::walue::Write<&Header> for Table {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T, header: &Header) -> Result<()> {
+        if self.records.len() != header.table_count as usize {
+            raise!("found a table directory that is at odds with the file header");
+        }
+        tape.give(self.records.as_slice())
     }
 }
 

@@ -121,10 +121,17 @@ pub(crate) fn write<T: crate::tape::Write>(
         ..Default::default()
     };
     let directory_data = directory.to_bytes(&header)?;
-    header.size = convert(HEADER_SIZE + directory_data.len() + compressed.len())?;
+    // The format does not ask for padding at the end, but the reference decoder does.
+    //
+    // Reference:
+    // https://github.com/google/woff2/blob/master/src/woff2_dec.cc
+    let size = HEADER_SIZE + directory_data.len() + compressed.len();
+    let padding = size.next_multiple_of(4) - size;
+    header.size = convert(size + padding)?;
     tape.give(&header)?;
     tape.give_bytes(&directory_data)?;
-    tape.give_bytes(&compressed)
+    tape.give_bytes(&compressed)?;
+    tape.give_bytes(&[0; 3][..padding])
 }
 
 fn convert<T: TryFrom<usize>>(value: usize) -> Result<T> {

@@ -28,28 +28,67 @@ mod noto_naskh_arabic {
 
     #[test]
     fn write() {
-        let mut file = ok!(File::read(&mut setup!(NotoNaskhArabic)));
+        let file = ok!(File::read(&mut setup!(NotoNaskhArabic)));
         assert!(file.write(&mut vec![], &Options::default()).is_err());
+    }
+}
 
-        // The transformed tables are passed off as ordinary ones.
-        file.directory = None;
+mod noto_naskh_arabic_uncompressed {
+    use std::io::Read as _;
+
+    use super::*;
+
+    #[test]
+    fn write() {
+        let mut data = vec![];
+        ok!(setup!(NotoNaskhArabicUncompressed).read_to_end(&mut data));
+        let mut tape = Cursor::new(data);
+        let font = ok!(Font::read(&mut tape));
+        let file = File {
+            fonts: vec![font],
+            tape,
+            directory: None,
+        };
         let mut data = vec![];
         ok!(file.write(&mut data, &Options::default()));
+
         let header = ok!(Header::read(&mut Cursor::new(&data)));
         assert_eq!(header.size as usize, data.len());
+        assert_eq!(data.len() % 4, 0);
         assert_eq!(header.flavor, 0x00010000);
         assert_eq!(header.table_count, 17);
+        assert_eq!(header.uncompressed_data_size, 253_268);
 
         let other = ok!(File::read(&mut Cursor::new(&data)));
         let directory = ok!(other.directory.as_ref());
         assert!(directory.iter().all(|record| !record.is_transformed()));
-        assert_eq!(other[0].offsets.records.len(), 17);
-        for record in other[0].offsets.records.iter() {
-            let mut one = table(&file, record.tag).to_vec();
+        compare(&file, &other, false);
+
+        let mut tape = Cursor::new(ok!(woff::version2::decompress(&data)));
+        let font = ok!(Font::read(&mut tape));
+        let other = File {
+            fonts: vec![font],
+            tape,
+            directory: None,
+        };
+        compare(&file, &other, true);
+    }
+
+    fn compare(one: &File, other: &File, independent: bool) {
+        assert_eq!(one[0].offsets.version, other[0].offsets.version);
+        assert_eq!(one[0].offsets.records.len(), other[0].offsets.records.len(),);
+        for record in one[0].offsets.records.iter() {
+            let mut one = table(one, record.tag).to_vec();
+            let mut other = table(other, record.tag).to_vec();
             if &record.tag.0 == b"head" {
                 one[16] |= 0b0000_1000;
+                if independent {
+                    // The checksum of the font is recomputed.
+                    one[8..12].fill(0);
+                    other[8..12].fill(0);
+                }
             }
-            assert_eq!(one, table(&other, record.tag), "{:?}", record.tag);
+            assert_eq!(one, other, "{:?}", record.tag);
         }
     }
 }
@@ -102,6 +141,7 @@ fn write() {
 
         let header = ok!(Header::read(&mut Cursor::new(&data)));
         assert_eq!(header.size as usize, data.len());
+        assert_eq!(data.len() % 4, 0);
         assert_eq!(header.flavor, 0x4F54544F);
         assert_eq!(header.table_count, 6);
         assert_eq!(

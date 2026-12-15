@@ -7,15 +7,18 @@ macro_rules! setup(
     ($fixture:ident) => (crate::support::setup(crate::support::Fixture::$fixture));
 );
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug)]
 pub enum Fixture {
     NotoNaskhArabic,
+    NotoNaskhArabicUncompressed,
 }
 
 impl Fixture {
     pub fn file_name(&self) -> &'static str {
         match *self {
             Fixture::NotoNaskhArabic => "NotoNaskhArabic-Regular.woff2",
+            Fixture::NotoNaskhArabicUncompressed => "NotoNaskhArabic-Regular.ttf",
         }
     }
 

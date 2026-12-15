@@ -57,16 +57,16 @@ pub(crate) fn write<T: crate::tape::Write>(
         .offsets
         .records
         .iter()
-        .filter(|record| !matches!(&record.tag.0, b"DSIG" | b"loca"))
+        .filter(|record| &record.tag.0 != b"DSIG")
         .collect::<Vec<_>>();
-    let glyphs = tables.iter().position(|record| &record.tag.0 == b"glyf");
-    for record in font.offsets.records.iter().rev() {
-        if &record.tag.0 == b"loca" {
-            tables.insert(
-                glyphs.map(|index| index + 1).unwrap_or(tables.len()),
-                record,
-            );
-        }
+    // The format demands the glyph locations to come after the glyph data, which is the case
+    // when the tables are in the order of their tags.
+    let position = |tag: &[u8; 4]| tables.iter().position(|record| &record.tag.0 == tag);
+    if let (Some(glyphs), Some(locations)) = (position(b"glyf"), position(b"loca"))
+        && locations < glyphs
+    {
+        let record = tables.remove(locations);
+        tables.insert(glyphs, record);
     }
 
     let mut version = (0, 0);

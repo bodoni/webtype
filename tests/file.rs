@@ -60,6 +60,19 @@ mod noto_naskh_arabic_uncompressed {
         let other = ok!(File::read(&mut Cursor::new(&data)));
         let directory = ok!(other.directory.as_ref());
         assert!(directory.iter().all(|record| !record.is_transformed()));
+        // The tables are in the order of the font.
+        assert_eq!(
+            directory
+                .iter()
+                .map(|record| record.tag())
+                .collect::<Vec<_>>(),
+            file[0]
+                .offsets
+                .records
+                .iter()
+                .map(|record| record.tag)
+                .collect::<Vec<_>>(),
+        );
         compare(&file, &other, false);
 
         let mut tape = Cursor::new(ok!(woff::version2::decompress(&data)));

@@ -39,6 +39,14 @@
 //! let mut tape = ok!(std::fs::File::create(path));
 //! ok!(file.write(&mut tape, &Options::default()));
 //! ```
+//!
+//! ## Limitations
+//!
+//! The transformations of the `glyf`, `loca`, and `hmtx` tables are not implemented yet. When
+//! reading, transformed tables are given as they are stored, and the table directory tells which
+//! ones are such. When writing, all tables are stored without transformations, which is valid but
+//! gives larger files than those of an encoder applying the transformations, and a file that has
+//! been read with transformed tables cannot be written.
 
 pub extern crate opentype;
 

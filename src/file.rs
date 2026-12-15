@@ -22,7 +22,7 @@ impl File {
             (tag, _) if tag.0 == *b"wOFF" => {
                 raise!("found version 1, which is not supported yet");
             }
-            (_, tag) if tag.0 == *b"ttfc" => {
+            (_, tag) if tag.0 == *b"ttcf" => {
                 raise!("found a TrueType collection, which is not supported yet");
             }
             _ => {}

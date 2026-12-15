@@ -66,3 +66,6 @@ impl File {
 }
 
 dereference! { File::fonts => [Font] }
+
+#[cfg(test)]
+mod tests;

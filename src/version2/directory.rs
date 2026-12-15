@@ -114,7 +114,7 @@ impl Table {
     pub fn decompress<T: crate::tape::Read>(&self, mut tape: T, _: &Header) -> Result<Vec<u8>> {
         let size = self.iter().map(|record| record.uncompressed_size()).sum();
         let mut data = Vec::with_capacity(size);
-        brotli_decompressor::BrotliDecompress(&mut tape, &mut data)?;
+        brotli::BrotliDecompress(&mut tape, &mut data)?;
         Ok(data)
     }
 }

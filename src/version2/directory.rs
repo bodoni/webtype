@@ -44,6 +44,22 @@ table! {
     }
 }
 
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        tape.give(&self.flags)?;
+        if let Some(tag) = &self.tag {
+            tape.give(tag)?;
+        }
+        tape.give(&self.uncompressed_untransformed_size)?;
+        if let Some(size) = &self.uncompressed_transformed_size {
+            tape.give(size)?;
+        }
+        Ok(())
+    }
+}
+
+graph! { @write Record }
+
 impl Table {
     /// Convert to an offset table.
     pub fn as_offsets(&self, header: &Header) -> Offsets {
@@ -88,6 +104,36 @@ impl crate::walue::Read<&Header> for Table {
 }
 
 impl Record {
+    /// Create an instance.
+    ///
+    /// The transformed size should be given if and only if the transformation version stands for
+    /// a transformation, which is any version but 3 for `glyf` and `loca` and any version but 0
+    /// for the other tables.
+    pub fn new(
+        tag: Tag,
+        transformation: u8,
+        uncompressed_untransformed_size: u32,
+        uncompressed_transformed_size: Option<u32>,
+    ) -> Result<Self> {
+        if transformation > 3 {
+            raise!("found an unknown transformation version");
+        }
+        let (index, tag) = match TAGS.iter().position(|value| **value == tag.0) {
+            Some(index) => (index as u8, None),
+            _ => (TAG_MASK, Some(tag)),
+        };
+        let record = Self {
+            flags: transformation << 6 | index,
+            tag,
+            uncompressed_untransformed_size: v32(uncompressed_untransformed_size),
+            uncompressed_transformed_size: uncompressed_transformed_size.map(v32),
+        };
+        if record.is_transformed() != record.uncompressed_transformed_size.is_some() {
+            raise!("found a transformed size that is at odds with the transformation version");
+        }
+        Ok(record)
+    }
+
     /// Check if the table is transformed.
     #[inline]
     pub fn is_transformed(&self) -> bool {
@@ -99,7 +145,8 @@ impl Record {
 
     /// Return the tag of the table.
     pub fn tag(&self) -> Tag {
-        self.tag.unwrap_or_else(|| Tag(*map(self.flags & TAG_MASK)))
+        self.tag
+            .unwrap_or_else(|| Tag(*TAGS[(self.flags & TAG_MASK) as usize]))
     }
 
     /// Return the transformation version.
@@ -121,82 +168,24 @@ impl Record {
     }
 }
 
-#[inline]
-fn map(value: u8) -> &'static [u8; 4] {
-    match value {
-        0 => b"cmap",
-        1 => b"head",
-        2 => b"hhea",
-        3 => b"hmtx",
-        4 => b"maxp",
-        5 => b"name",
-        6 => b"OS/2",
-        7 => b"post",
-        8 => b"cvt ",
-        9 => b"fpgm",
-        10 => b"glyf",
-        11 => b"loca",
-        12 => b"prep",
-        13 => b"CFF ",
-        14 => b"VORG",
-        15 => b"EBDT",
-        16 => b"EBLC",
-        17 => b"gasp",
-        18 => b"hdmx",
-        19 => b"kern",
-        20 => b"LTSH",
-        21 => b"PCLT",
-        22 => b"VDMX",
-        23 => b"vhea",
-        24 => b"vmtx",
-        25 => b"BASE",
-        26 => b"GDEF",
-        27 => b"GPOS",
-        28 => b"GSUB",
-        29 => b"EBSC",
-        30 => b"JSTF",
-        31 => b"MATH",
-        32 => b"CBDT",
-        33 => b"CBLC",
-        34 => b"COLR",
-        35 => b"CPAL",
-        36 => b"SVG ",
-        37 => b"sbix",
-        38 => b"acnt",
-        39 => b"avar",
-        40 => b"bdat",
-        41 => b"bloc",
-        42 => b"bsln",
-        43 => b"cvar",
-        44 => b"fdsc",
-        45 => b"feat",
-        46 => b"fmtx",
-        47 => b"fvar",
-        48 => b"gvar",
-        49 => b"hsty",
-        50 => b"just",
-        51 => b"lcar",
-        52 => b"mort",
-        53 => b"morx",
-        54 => b"opbd",
-        55 => b"prop",
-        56 => b"trak",
-        57 => b"Zapf",
-        58 => b"Silf",
-        59 => b"Glat",
-        60 => b"Gloc",
-        61 => b"Feat",
-        62 => b"Sill",
-        _ => unreachable!(),
-    }
-}
+const TAGS: [&[u8; 4]; 63] = [
+    b"cmap", b"head", b"hhea", b"hmtx", b"maxp", b"name", b"OS/2", b"post", b"cvt ", b"fpgm",
+    b"glyf", b"loca", b"prep", b"CFF ", b"VORG", b"EBDT", b"EBLC", b"gasp", b"hdmx", b"kern",
+    b"LTSH", b"PCLT", b"VDMX", b"vhea", b"vmtx", b"BASE", b"GDEF", b"GPOS", b"GSUB", b"EBSC",
+    b"JSTF", b"MATH", b"CBDT", b"CBLC", b"COLR", b"CPAL", b"SVG ", b"sbix", b"acnt", b"avar",
+    b"bdat", b"bloc", b"bsln", b"cvar", b"fdsc", b"feat", b"fmtx", b"fvar", b"gvar", b"hsty",
+    b"just", b"lcar", b"mort", b"morx", b"opbd", b"prop", b"trak", b"Zapf", b"Silf", b"Glat",
+    b"Gloc", b"Feat", b"Sill",
+];
 
 #[cfg(test)]
 mod tests {
     use std::io::Cursor;
 
+    use opentype::truetype::Tag;
+
     use super::Record;
-    use crate::value::Read;
+    use crate::value::{Read, Write};
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
 
@@ -220,5 +209,53 @@ mod tests {
         test!(&[0b0000_0011, 1, 2], b"hmtx", false, 1, 2);
         test!(&[0b0100_0011, 1, 2], b"hmtx", true, 2, 3);
         test!(&[0b0000_0001, 1, 2], b"head", false, 1, 2);
+    }
+
+    #[test]
+    fn new() {
+        assert!(Record::new(Tag(*b"head"), 4, 1, None).is_err());
+        assert!(Record::new(Tag(*b"head"), 0, 1, Some(2)).is_err());
+        assert!(Record::new(Tag(*b"hmtx"), 1, 1, None).is_err());
+        assert!(Record::new(Tag(*b"glyf"), 0, 1, None).is_err());
+        assert!(Record::new(Tag(*b"glyf"), 3, 1, Some(2)).is_err());
+    }
+
+    #[test]
+    fn write() {
+        macro_rules! test(
+            ($tag:expr, $transformation:expr, $one:expr, $other:expr, $output:expr) => (
+                let record = ok!(Record::new(Tag(*$tag), $transformation, $one, $other));
+                let data = ok!(record.to_bytes());
+                assert_eq!(data, $output);
+                let mut tape = Cursor::new(&data);
+                let other = ok!(Record::read(&mut tape));
+                assert_eq!(tape.position(), data.len() as u64);
+                assert_eq!(other.tag(), record.tag());
+                assert_eq!(other.transformation(), record.transformation());
+                assert_eq!(other.is_transformed(), record.is_transformed());
+                assert_eq!(other.uncompressed_size(), record.uncompressed_size());
+            );
+        );
+
+        test!(b"cmap", 0, 1, None, &[0b0000_0000, 1]);
+        test!(b"Sill", 0, 128, None, &[0b0011_1110, 0x81, 0]);
+        test!(b"glyf", 3, 1, None, &[0b1100_1010, 1]);
+        test!(b"glyf", 0, 1, Some(2), &[0b0000_1010, 1, 2]);
+        test!(b"loca", 3, 1, None, &[0b1100_1011, 1]);
+        test!(b"hmtx", 1, 1, Some(2), &[0b0100_0011, 1, 2]);
+        test!(
+            b"abcd",
+            0,
+            1,
+            None,
+            &[0b0011_1111, b'a', b'b', b'c', b'd', 1]
+        );
+        test!(
+            b"abcd",
+            2,
+            1,
+            Some(2),
+            &[0b1011_1111, b'a', b'b', b'c', b'd', 1, 2]
+        );
     }
 }

@@ -15,6 +15,8 @@ exclude = ["tests/fixtures/*"]
 [dependencies]
 brotli = "9"
 bytewise = "0.8.2"
+# The format of version 2 does not store the checksums of the tables, and they
+# are not computed when reading, which leaves them invalid.
 opentype = { version = "0.50", features = ["ignore-invalid-checksums"] }
 
 [dev-dependencies]

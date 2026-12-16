@@ -4,7 +4,7 @@ mod support;
 mod noto_naskh_arabic {
     use std::io::Cursor;
 
-    use webtype::opentype::Font;
+    use webtype::opentype::Parser;
     use webtype::opentype::truetype::tables::FontHeader;
     use webtype::value::Read as ValueRead;
     use webtype::version2::{Directory, Header};
@@ -44,7 +44,7 @@ mod noto_naskh_arabic {
         let table = ok!(Directory::read(&mut tape, &header));
         let data = ok!(table.decompress(&mut tape, &header));
         let mut tape = Cursor::new(&data);
-        let font = Font {
+        let font = Parser {
             offsets: table.as_offsets(&header),
         };
         let table = ok!(ok!(font.take::<_, FontHeader>(&mut tape)));

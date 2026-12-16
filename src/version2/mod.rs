@@ -5,8 +5,11 @@
 pub mod directory;
 pub mod header;
 
-use opentype::Font;
+#[cfg(test)]
+mod tests;
+
 use opentype::truetype::Tag;
+use opentype::{Builder, Parser};
 
 use crate::Result;
 
@@ -29,7 +32,7 @@ impl Default for Options {
 }
 
 /// Read a file.
-pub(crate) fn read<T: crate::tape::Read>(mut tape: T) -> Result<(Font, Vec<u8>, Directory)> {
+pub(crate) fn read<T: crate::tape::Read>(mut tape: T) -> Result<(Parser, Vec<u8>, Directory)> {
     use crate::value::Read as ValueRead;
     use crate::walue::Read as WalueRead;
 
@@ -37,14 +40,18 @@ pub(crate) fn read<T: crate::tape::Read>(mut tape: T) -> Result<(Font, Vec<u8>, 
     let directory = Directory::read(&mut tape, &header)?;
     let offsets = directory.as_offsets(&header);
     let data = directory.decompress(&mut tape, &header)?;
-    Ok((Font { offsets }, data, directory))
+    Ok((Parser { offsets }, data, directory))
 }
 
-/// Write a file.
-pub(crate) fn write<T: crate::tape::Write>(
+/// Write a font as a file.
+///
+/// The tables are stored without transformations. A table comes out of a decoder byte for byte
+/// with two exceptions demanded by the format: the digital signature is left out, and bit 11 of
+/// the flags of the font header is set. A decoder also recomputes the checksums, so the one of
+/// the font, which is in the font header, might change.
+pub fn write<T: crate::tape::Write>(
     tape: &mut T,
-    font: &Font,
-    data: &[u8],
+    builder: &Builder,
     options: &Options,
 ) -> Result<()> {
     use crate::walue::Write;
@@ -53,35 +60,30 @@ pub(crate) fn write<T: crate::tape::Write>(
     const FLAGS_OFFSET: usize = 16;
     const REVISION_OFFSET: usize = 4;
 
-    let mut tables = font
-        .offsets
-        .records
+    let mut tables = builder
+        .tables
         .iter()
-        .filter(|record| &record.tag.0 != b"DSIG")
+        .filter(|(tag, _)| tag != b"DSIG")
         .collect::<Vec<_>>();
     // The format demands the glyph locations to come after the glyph data, which is the case
     // when the tables are in the order of their tags.
-    let position = |tag: &[u8; 4]| tables.iter().position(|record| &record.tag.0 == tag);
+    let position = |tag: &[u8; 4]| tables.iter().position(|(other, _)| other == tag);
     if let (Some(glyphs), Some(locations)) = (position(b"glyf"), position(b"loca"))
         && locations < glyphs
     {
-        let record = tables.remove(locations);
-        tables.insert(glyphs, record);
+        let table = tables.remove(locations);
+        tables.insert(glyphs, table);
     }
 
     let mut version = (0, 0);
     let mut uncompressed_size = 12 + 16 * tables.len();
     let mut uncompressed = Vec::new();
     let mut records = Vec::with_capacity(tables.len());
-    for table in tables {
-        let start = table.offset as usize;
-        let table_data = match data.get(start..start + table.size as usize) {
-            Some(table_data) => table_data,
-            _ => raise!("found a table that is out of bounds"),
-        };
+    for (tag, table_data) in tables {
+        let size: u32 = convert(table_data.len())?;
         let start = uncompressed.len();
         uncompressed.extend_from_slice(table_data);
-        if &table.tag.0 == b"head" {
+        if &tag.0 == b"head" {
             let table_data = &mut uncompressed[start..];
             if table_data.len() < FLAGS_OFFSET + 2 {
                 raise!("found a malformed font header");
@@ -95,24 +97,19 @@ pub(crate) fn write<T: crate::tape::Write>(
                 ]),
             );
         }
-        let transformation = match &table.tag.0 {
+        let transformation = match &tag.0 {
             b"glyf" | b"loca" => 3,
             _ => 0,
         };
-        records.push(directory::Record::new(
-            table.tag,
-            transformation,
-            table.size,
-            None,
-        )?);
-        uncompressed_size += (table.size as usize).next_multiple_of(4);
+        records.push(directory::Record::new(*tag, transformation, size, None)?);
+        uncompressed_size += (size as usize).next_multiple_of(4);
     }
 
     let directory = Directory { records };
     let compressed = directory.compress(&uncompressed, options.quality)?;
     let mut header = Header {
         signature: Tag(*b"wOF2"),
-        flavor: font.offsets.version,
+        flavor: builder.version.into(),
         table_count: convert(directory.records.len())?,
         uncompressed_data_size: convert(uncompressed_size)?,
         compressed_data_size: convert(compressed.len())?,

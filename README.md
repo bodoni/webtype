@@ -25,22 +25,18 @@ assert_eq!(font_header.units_per_em, 2048);
 The following shows how a non-compressed font can be written:
 
 ```rust
-use std::io::Cursor;
-
-use webtype::opentype::Font;
-use webtype::version2::Options;
-use webtype::File;
+use webtype::opentype::Builder;
+use webtype::version2::{write, Options};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 let path = "NotoNaskhArabic-Regular.ttf";
-let mut tape = Cursor::new(ok!(std::fs::read(path)));
-let font = ok!(Font::read(&mut tape));
-let file = File { fonts: vec![font], tape, directory: None };
+let mut tape = ok!(std::fs::File::open(path));
+let builder = ok!(Builder::read(&mut tape));
 
 let path = "NotoNaskhArabic-Regular.woff2";
 let mut tape = ok!(std::fs::File::create(path));
-ok!(file.write(&mut tape, &Options::default()));
+ok!(write(&mut tape, &builder, &Options::default()));
 ```
 
 ## Limitations

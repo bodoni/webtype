@@ -17,7 +17,7 @@ brotli = "9"
 bytewise = "0.8.2"
 # The format of version 2 does not store the checksums of the tables, and they
 # are not computed when reading, which leaves them invalid.
-opentype = { version = "0.50", features = ["ignore-invalid-checksums"] }
+opentype = { version = "0.51", features = ["ignore-invalid-checksums"] }
 
 [dev-dependencies]
 woff = { version = "0.6", default-features = false, features = ["version2"] }
